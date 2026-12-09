@@ -79,6 +79,8 @@ a { color: var(--accent); }
 .help-btn { border: 1px solid var(--band-2); background: none; color: var(--band-ink-2); border-radius: 8px; height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 .help-btn:hover { color: var(--band-ink); border-color: var(--band-ink-2); }
 body.ro #helpBtn { display: none; }
+.game-btn { display: inline-flex; align-items: center; flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.game-btn:hover, .game-btn:focus-visible { background: var(--accent); color: var(--accent-ink); }
 .mode-sw { display: flex; flex: none; padding: 3px; gap: 2px; border-radius: 9px; background: var(--band-2); }
 .mode-sw button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--band-ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .mode-sw button:hover { color: var(--band-ink); }
@@ -466,6 +468,7 @@ body::after { content: ""; position: fixed; inset: -30px; z-index: -1; backgroun
   .sync { min-width: 0; }
   .search { order: 5; flex: 1 1 100%; }
   .help-btn { height: 30px; padding: 0 10px; }
+  .game-btn { height: 30px; padding: 0 12px; }
   .wrap { padding-block: 20px 80px; }
   .editor { margin-left: -14px; padding-left: 30px; }
   .blk-gutter { left: -28px; }
@@ -492,6 +495,7 @@ body::after { content: ""; position: fixed; inset: -30px; z-index: -1; backgroun
         <input id="q" type="search" placeholder="문서 제목·본문 검색" autocomplete="off" aria-label="문서 검색">
         <div class="pop results" id="results" hidden></div>
       </div>
+      <a class="game-btn" id="gameBtn" href="game.html" title="팬덤 시뮬레이터 게임으로 이동">팬덤 시뮬레이터</a>
       <button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog"><span class="hb-long">편집 </span>도움말</button>
       <div class="mode-sw" id="modeSw" role="group" aria-label="보기 모드">
         <button type="button" data-mode="read" aria-pressed="true">읽기</button>
@@ -3325,6 +3329,7 @@ function initChrome() {
 function initIntro() {
   const intro = $('#intro'); if (!intro) return;
   if (location.hash && location.hash !== '#home') return;
+  if (new URLSearchParams(location.search).get('from') === 'game') return;   // 게임에서 돌아온 경우
   intro.hidden = false;
   document.body.classList.add('intro-on');
   const btn = $('#introBtn');
@@ -3366,5 +3371,1381 @@ init().catch(err => {
 })();
 </script>
 
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💖 아이돌 팬덤 하루 시뮬레이터 - Cyworld x Visual Novel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 둥근모꼴 느낌의 픽셀/레트로 폰트 & 깔끔한 한글 폰트 -->
+  <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@400;700&family=Gowun+Dodum&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* 커스텀 레트로/싸이월드 스타일 정의 */
+    :root {
+      --cy-blue: #7ab8cc;
+      --cy-light-blue: #e4f3f8;
+      --cy-pink: #ff8fb1;
+      --cy-border: #8daec0;
+      --cy-bg: #d9e6eb;
+    }
+
+    body {
+      font-family: 'Gowun Dodum', sans-serif;
+      background-color: #c8dce4;
+      /* 싸이월드 감성 도트 패턴 배경 */
+      background-image: radial-gradient(#9ab8c4 1.5px, transparent 1.5px), radial-gradient(#ffffff 1.5px, #c8dce4 1.5px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      user-select: none;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-cute {
+      font-family: 'Dongle', sans-serif;
+    }
+
+    /* 싸이월드 미니홈피 3단 점선/실선 테두리 박스 */
+    .cy-outer-frame {
+      background: #9ec5d6;
+      border: 3px solid #6b96aa;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(45, 75, 90, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .cy-dashed-inner {
+      border: 2px dashed #ffffff;
+      border-radius: 14px;
+    }
+
+    .cy-white-page {
+      background: #ffffff;
+      border: 2px solid #86aebf;
+      border-radius: 12px;
+      box-shadow: 2px 2px 0px rgba(134, 174, 191, 0.3);
+    }
+
+    /* 미연시 스타일 반투명 대화창 */
+    .vn-textbox {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 250, 255, 0.98) 100%);
+      border: 2.5px solid #ff8fb1;
+      box-shadow: 0 6px 0 #ffc2d4, 0 10px 20px rgba(255, 143, 177, 0.2);
+      border-radius: 16px;
+    }
+
+    /* 미연시 선택지 버튼 */
+    .vn-choice-btn {
+      background: #ffffff;
+      border: 2px solid #96c2d4;
+      box-shadow: 0 3px 0 #96c2d4;
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .vn-choice-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #fff5f8;
+      border-color: #ff7aa2;
+      box-shadow: 0 5px 0 #ff7aa2;
+    }
+    .vn-choice-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #ff7aa2;
+    }
+
+    /* 애니메이션 효과 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    @keyframes popUpFade {
+      0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      20% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+      80% { opacity: 1; transform: translateY(-25px) scale(1); }
+      100% { opacity: 0; transform: translateY(-35px) scale(0.9); }
+    }
+    .stat-popup {
+      animation: popUpFade 1.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shakeBox 0.4s ease-in-out;
+    }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-disc {
+      animation: spinDisc 4s linear infinite;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #eef6f9;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #9ec5d6;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4 md:p-6">
+
+  <!-- 위키로 돌아가기 (게임 프레임 바로 위) -->
+  <div class="wiki-back-bar"><a href="./?from=game" class="wiki-back" title="아이돌 팬덤 용어 위키로 돌아가기">← 위키로 돌아가기</a></div>
+  <style>
+    body { flex-direction: column; }
+    .wiki-back-bar { width: 100%; max-width: 64rem; margin: 0 auto 10px; }
+    .wiki-back { display: inline-flex; align-items: center; height: 34px; padding: 0 16px;
+      border: 2px solid #6b96aa; border-radius: 999px; background: #ffffffe6; color: #3d6475; font-size: 14px; font-weight: 700; text-decoration: none;
+      box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+    .wiki-back:hover { background: #ff8fb1; border-color: #ff8fb1; color: #fff; }
+  </style>
+
+  <!-- 하트/별 파티클 컨테이너 -->
+  <div id="particle-layer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+  <!-- 메인 싸이월드 미니홈피 프레임 -->
+  <div class="cy-outer-frame w-full max-w-5xl p-2 sm:p-3.5 relative">
+    <div class="cy-dashed-inner p-2 sm:p-3 flex flex-col lg:flex-row gap-3 bg-[#e9f4f8]/60">
+
+      <!-- ================= [왼쪽 프로필 & 미니홈피 사이드바] ================= -->
+      <aside class="cy-white-page w-full lg:w-64 flex-shrink-0 p-3 flex flex-col justify-between">
+        <div>
+          <!-- TODAY / TOTAL 카운터 -->
+          <div class="text-center border-b border-dashed border-slate-300 pb-2 mb-2.5 flex items-center justify-around text-xs">
+            <div>
+              <span class="text-slate-500 font-bold">TODAY</span>
+              <span id="cy-today" class="text-rose-500 font-pixel text-[10px] ml-1">1004</span>
+            </div>
+            <span class="text-slate-300">|</span>
+            <div>
+              <span class="text-slate-500 font-bold">TOTAL</span>
+              <span id="cy-total" class="text-slate-700 font-pixel text-[10px] ml-1">980325</span>
+            </div>
+          </div>
+
+          <!-- 오늘의 기분 (TODAY IS...) -->
+          <div class="bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5 mb-3 flex items-center justify-between text-xs">
+            <span class="font-bold text-sky-700">TODAY IS..</span>
+            <span id="cy-mood" class="font-bold text-rose-500 flex items-center gap-1">💖 설렘가득</span>
+          </div>
+
+          <!-- 미니미 캐릭터 아바타 영역 -->
+          <div class="bg-gradient-to-b from-pink-50 to-sky-50 border border-slate-200 rounded-xl p-2.5 mb-3 flex flex-col items-center relative overflow-hidden">
+            <div class="w-24 h-24 flex items-center justify-center animate-float" id="sidebar-avatar">
+              <!-- 귀여운 팬 미니미 SVG -->
+              <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow">
+                <circle cx="50" cy="50" r="44" fill="#fff0f5" stroke="#ffb6c1" stroke-width="2" stroke-dasharray="4 3"/>
+                <!-- 머리 -->
+                <path d="M28 45 C28 22, 72 22, 72 45 L75 68 C75 72, 25 72, 25 68 Z" fill="#4a3b32"/>
+                <!-- 얼굴 -->
+                <circle cx="50" cy="48" r="18" fill="#ffe4d6"/>
+                <!-- 앞머리 -->
+                <path d="M32 43 Q40 33 50 42 Q60 33 68 43 Q62 28 50 28 Q38 28 32 43 Z" fill="#4a3b32"/>
+                <!-- 눈 -->
+                <circle cx="43" cy="48" r="2.5" fill="#2d231e"/>
+                <circle cx="57" cy="48" r="2.5" fill="#2d231e"/>
+                <circle cx="42" cy="47" r="0.9" fill="#ffffff"/>
+                <circle cx="56" cy="47" r="0.9" fill="#ffffff"/>
+                <!-- 볼터치 -->
+                <ellipse cx="39" cy="52" rx="3" ry="1.8" fill="#ff9eb5" opacity="0.7"/>
+                <ellipse cx="61" cy="52" rx="3" ry="1.8" fill="#ff9eb5" opacity="0.7"/>
+                <!-- 미소 -->
+                <path d="M46 54 Q50 58 54 54" stroke="#e06d83" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <!-- 몸통 (팬덤 후드티) -->
+                <path d="M33 67 Q50 64 67 67 L72 86 L28 86 Z" fill="#ff8fb1"/>
+                <text x="50" y="80" font-size="9" text-anchor="middle" fill="#ffffff" font-weight="bold">LOVE</text>
+                <!-- 손에 든 작은 응원봉 -->
+                <rect x="73" y="56" width="4" height="16" rx="2" fill="#ffffff" stroke="#888" stroke-width="1"/>
+                <circle cx="75" cy="52" r="7" fill="#7ce8ff" stroke="#38bdf8" stroke-width="1.5"/>
+                <path d="M75 48 L76.5 51 L79.5 51.5 L77.2 53.5 L77.8 56.5 L75 55 L72.2 56.5 L72.8 53.5 L70.5 51.5 L73.5 51 Z" fill="#fff"/>
+              </svg>
+            </div>
+            <div class="text-center mt-1">
+              <span id="profile-fan-name" class="text-xs font-bold text-slate-700 bg-white px-2 py-0.5 rounded-full border border-pink-200">성덕꿈나무</span>
+            </div>
+          </div>
+
+          <!-- 프로필 소개글 -->
+          <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200 leading-relaxed mb-3">
+            <p class="font-bold text-sky-700 mb-1">✿ 최애 프로필 ✿</p>
+            <p>• 그룹: <span id="profile-group" class="font-bold text-slate-800">스타라이트 (STARLIGHT)</span></p>
+            <p>• 최애: <span id="profile-bias" class="font-bold text-rose-500">강하늘</span></p>
+            <p class="mt-1.5 text-[11px] text-slate-500 italic">"우리 최애 오늘도 우주 최고 존엄! 텅장 되어도 행복해..★"</p>
+          </div>
+        </div>
+
+        <!-- 일촌 파도타기 / BGM 미니 박스 -->
+        <div class="border-t border-dashed border-slate-300 pt-2.5">
+          <div class="bg-slate-100 rounded-lg p-2 border border-slate-200">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span class="flex items-center gap-1">
+                <span id="bgm-disc" class="inline-block">💿</span> BGM
+              </span>
+              <button id="bgm-toggle-btn" onclick="toggleBGM()" class="text-[10px] bg-sky-500 hover:bg-sky-600 text-white px-2 py-0.5 rounded transition">
+                일시정지
+              </button>
+            </div>
+            <div class="overflow-hidden whitespace-nowrap bg-white px-2 py-1 rounded border border-slate-200 text-[11px] text-sky-700 font-medium">
+              <marquee id="bgm-title" scrollamount="3">♫ STARLIGHT - 첫사랑 티켓팅 (Feat. 텅장) ♫</marquee>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ================= [오른쪽 메인 콘텐츠 영역] ================= -->
+      <main class="cy-white-page flex-1 p-3 sm:p-4 flex flex-col justify-between relative min-h-[580px]">
+        
+        <!-- 미니홈피 상단 타이틀 & 시간 표시줄 -->
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-sky-200 pb-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-pink-400 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">FANDOM SIM</span>
+            <h1 id="minihompy-title" class="text-base sm:text-lg font-bold text-sky-800 tracking-tight">
+              ♪ 최애와 함께하는 24시 덕질 일기 ♪
+            </h1>
+          </div>
+          <!-- 현재 게임 내 시간 뱃지 -->
+          <div id="clock-badge" class="hidden items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-800 px-3 py-1 rounded-full text-xs font-bold shadow-sm">
+            <span>⏰</span>
+            <span id="game-time">09:00 AM</span>
+            <span class="text-amber-400">|</span>
+            <span id="turn-indicator" class="text-rose-500">1 / 6 일정</span>
+          </div>
+        </header>
+
+        <!-- 실시간 스탯 바 (게임 진행 중에만 표시) -->
+        <section id="stats-bar" class="hidden grid-cols-2 sm:grid-cols-4 gap-2 mb-3 relative">
+          <!-- 잔고 -->
+          <div id="stat-box-money" class="bg-amber-50/90 border border-amber-200 rounded-xl p-2 flex items-center justify-between relative">
+            <div class="flex items-center gap-1.5">
+              <span class="text-base">💰</span>
+              <span class="text-xs font-bold text-amber-900">잔고</span>
+            </div>
+            <span id="stat-money" class="text-xs sm:text-sm font-extrabold text-amber-700">150,000원</span>
+          </div>
+          <!-- 체력 -->
+          <div id="stat-box-hp" class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2 flex flex-col justify-center relative">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-emerald-900 flex items-center gap-1">⚡ 체력</span>
+              <span id="stat-hp-text" class="font-extrabold text-emerald-700">80/100</span>
+            </div>
+            <div class="w-full bg-emerald-200/70 h-1.5 rounded-full overflow-hidden">
+              <div id="stat-hp-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 80%"></div>
+            </div>
+          </div>
+          <!-- 팬심 -->
+          <div id="stat-box-love" class="bg-rose-50/90 border border-rose-200 rounded-xl p-2 flex flex-col justify-center relative">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-rose-900 flex items-center gap-1">💖 팬심</span>
+              <span id="stat-love-text" class="font-extrabold text-rose-600">50/100</span>
+            </div>
+            <div class="w-full bg-rose-200/70 h-1.5 rounded-full overflow-hidden">
+              <div id="stat-love-bar" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
+            </div>
+          </div>
+          <!-- 덕력 -->
+          <div id="stat-box-skill" class="bg-purple-50/90 border border-purple-200 rounded-xl p-2 flex items-center justify-between relative">
+            <div class="flex items-center gap-1.5">
+              <span class="text-base">⭐</span>
+              <span class="text-xs font-bold text-purple-900">덕력</span>
+            </div>
+            <span id="stat-skill" class="text-xs sm:text-sm font-extrabold text-purple-700">10 Lv</span>
+          </div>
+        </section>
+
+        <!-- ==================== [화면 1: 오프닝 커스텀 설정 화면] ==================== -->
+        <section id="screen-start" class="flex-1 flex flex-col items-center justify-center py-2 px-2 sm:px-6 text-center">
+          <div class="bg-gradient-to-r from-sky-100 via-pink-100 to-amber-100 border-2 border-dashed border-pink-300 rounded-2xl p-4 sm:p-6 w-full max-w-xl shadow-sm">
+            <div class="inline-block bg-white px-3 py-1 rounded-full text-xs font-bold text-pink-500 border border-pink-200 mb-2 shadow-sm">
+              ✨ Y2K 싸이월드 x 미연시 팬덤 라이프 ✨
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">
+              오늘도 덕질하러 출근합니다 💖
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
+              컴백 티저부터 피켓팅, 생카 투어, 앨범 언박싱까지!<br/>
+              당신의 선택에 따라 <strong>전설의 성덕</strong>이 될지, <strong>텅장 요정</strong>이 될지 결정됩니다.
+            </p>
+
+            <!-- 커스텀 입력 폼 -->
+            <div class="bg-white/90 rounded-xl p-4 border border-sky-200 text-left space-y-3 mb-5 shadow-inner">
+              <div>
+                <label class="block text-xs font-bold text-sky-800 mb-1">🎤 최애 그룹명</label>
+                <input id="input-group" type="text" value="스타라이트 (STARLIGHT)" maxlength="20"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-pink-400 bg-slate-50"
+                  placeholder="예: 세븐틴, 에스파, 플레이브..." />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-rose-600 mb-1">💘 최애 멤버 이름</label>
+                  <input id="input-bias" type="text" value="강하늘" maxlength="12"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-pink-400 bg-slate-50"
+                    placeholder="예: 하니, 원빈, 은호..." />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-purple-700 mb-1">🎀 나의 팬 닉네임</label>
+                  <input id="input-fan" type="text" value="성덕꿈나무" maxlength="12"
+                    class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-pink-400 bg-slate-50"
+                    placeholder="닉네임 입력" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 초기 스탯 안내 -->
+            <div class="flex flex-wrap justify-center gap-2 text-[11px] text-slate-600 mb-5">
+              <span class="bg-white px-2.5 py-1 rounded-full border border-slate-200">💰 초기자금 150,000원</span>
+              <span class="bg-white px-2.5 py-1 rounded-full border border-slate-200">⚡ 체력 80</span>
+              <span class="bg-white px-2.5 py-1 rounded-full border border-slate-200">💖 팬심 50</span>
+              <span class="bg-white px-2.5 py-1 rounded-full border border-slate-200">⭐ 덕력 10</span>
+            </div>
+
+            <button onclick="startGame()"
+              class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-pink-400 to-rose-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold rounded-full shadow-lg transform transition hover:scale-105 active:scale-95 text-base flex items-center justify-center gap-2 mx-auto">
+              <span>▶ 오늘의 덕질 시작하기</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== [화면 2: 메인 게임 플레이 화면] ==================== -->
+        <section id="screen-game" class="hidden flex-1 flex flex-col justify-between gap-3">
+          
+          <!-- 상단 미니룸 / 비주얼 노벨 씬 일러스트 창 -->
+          <div class="relative w-full h-48 sm:h-56 rounded-2xl border-2 border-sky-300 overflow-hidden shadow-inner bg-gradient-to-b from-sky-100 to-pink-50 flex items-center justify-center">
+            <!-- 상황별 SVG 일러스트가 동적으로 삽입되는 영역 -->
+            <div id="scene-illustration" class="w-full h-full flex items-center justify-center"></div>
+
+            <!-- 좌상단 장소 태그 -->
+            <div id="scene-location" class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm border border-sky-300 text-sky-800 text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+              📍 내 방 침대 위
+            </div>
+
+            <!-- 우상단 스탯 변동 플로팅 팝업 영역 -->
+            <div id="stat-popup-container" class="absolute top-2.5 right-3 flex flex-col items-end gap-1 z-20"></div>
+          </div>
+
+          <!-- 하단 미연시 스타일 대화창 & 선택지 -->
+          <div class="vn-textbox p-3.5 sm:p-4 flex-1 flex flex-col justify-between relative">
+            <div>
+              <!-- 화자 이름표 -->
+              <div class="inline-flex items-center gap-1.5 bg-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full -mt-7 mb-2 shadow-sm">
+                <span id="speaker-icon">💭</span>
+                <span id="speaker-name">나 (덕질 모드)</span>
+              </div>
+
+              <!-- 상황 설명 / 리액션 텍스트 -->
+              <p id="dialogue-text" class="text-sm sm:text-[15px] text-slate-800 leading-relaxed min-h-[54px] font-medium"></p>
+            </div>
+
+            <!-- 선택지 버튼 리스트 -->
+            <div id="choices-container" class="mt-3 space-y-2">
+              <!-- JS로 버튼 동적 생성 -->
+            </div>
+
+            <!-- 다음 일정으로 넘어가기 버튼 (선택 후 리액션 표시 시 활성화) -->
+            <div id="next-btn-container" class="hidden mt-3 flex justify-end">
+              <button onclick="nextTurn()"
+                class="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold rounded-full shadow-md transition transform hover:scale-105 flex items-center gap-1.5">
+                <span id="next-btn-text">다음 일정으로 이동 ▶</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== [화면 3: 엔딩 & 덕질 일기장 결과 화면] ==================== -->
+        <section id="screen-ending" class="hidden flex-1 flex flex-col justify-between">
+          <div class="bg-gradient-to-br from-pink-50 via-white to-sky-50 border-2 border-pink-300 rounded-2xl p-4 sm:p-5 shadow-md">
+            
+            <!-- 상단 배지 & 칭호 -->
+            <div class="text-center border-b border-dashed border-pink-200 pb-3 mb-4">
+              <span id="ending-type-badge" class="inline-block bg-rose-500 text-white text-[11px] font-bold px-3 py-0.5 rounded-full mb-1.5">
+                🎉 오늘의 덕질 결산 완료!
+              </span>
+              <h2 id="ending-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+                전설의 성덕 (성공한 덕후)
+              </h2>
+              <p id="ending-subtitle" class="text-xs sm:text-sm text-rose-600 font-bold mt-1">
+                "최애가 내 이름과 얼굴을 기억해줬다! 오늘 잠은 다 잤다!"
+              </p>
+            </div>
+
+            <!-- 중앙 포토카드 & 스탯 요약 그리드 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center mb-4">
+              <!-- 왼쪽: 싸이월드 미니미 포토카드 -->
+              <div class="md:col-span-5 bg-white p-3 rounded-xl border-2 border-sky-200 shadow-sm flex flex-col items-center">
+                <div id="ending-illustration" class="w-full h-36 rounded-lg bg-sky-50 flex items-center justify-center overflow-hidden mb-2 border border-slate-100">
+                  <!-- 엔딩 전용 일러스트 -->
+                </div>
+                <div class="w-full text-center bg-pink-50 rounded-lg py-1.5 px-2 border border-pink-100">
+                  <p class="text-[11px] text-slate-500">OFFICIAL FANDOM CARD</p>
+                  <p id="ending-card-caption" class="text-xs font-extrabold text-slate-800">성덕꿈나무 ♥ 강하늘</p>
+                </div>
+              </div>
+
+              <!-- 오른쪽: 최종 스탯 & 한줄 일기 -->
+              <div class="md:col-span-7 space-y-3">
+                <div class="bg-white/90 p-3 rounded-xl border border-slate-200">
+                  <h3 class="text-xs font-bold text-slate-500 mb-2">📊 최종 덕질 스탯 리포트</h3>
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-amber-50 p-2 rounded-lg border border-amber-100 flex justify-between">
+                      <span class="text-amber-900 font-bold">💰 남은 잔고</span>
+                      <span id="end-stat-money" class="font-extrabold text-amber-700">0원</span>
+                    </div>
+                    <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-100 flex justify-between">
+                      <span class="text-emerald-900 font-bold">⚡ 남은 체력</span>
+                      <span id="end-stat-hp" class="font-extrabold text-emerald-700">0</span>
+                    </div>
+                    <div class="bg-rose-50 p-2 rounded-lg border border-rose-100 flex justify-between">
+                      <span class="text-rose-900 font-bold">💖 최종 팬심</span>
+                      <span id="end-stat-love" class="font-extrabold text-rose-600">0</span>
+                    </div>
+                    <div class="bg-purple-50 p-2 rounded-lg border border-purple-100 flex justify-between">
+                      <span class="text-purple-900 font-bold">⭐ 누적 덕력</span>
+                      <span id="end-stat-skill" class="font-extrabold text-purple-700">0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 오늘의 덕질 하이라이트 로그 -->
+                <div class="bg-white/90 p-3 rounded-xl border border-slate-200 max-h-32 overflow-y-auto">
+                  <h3 class="text-xs font-bold text-sky-700 mb-1.5">📝 오늘의 미니홈피 일기장 기록</h3>
+                  <ul id="ending-log-list" class="text-[11px] text-slate-600 space-y-1 list-disc list-inside">
+                    <!-- 선택 기록 동적 삽입 -->
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- 하단 액션 버튼 -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button onclick="copyResultText()"
+                class="px-5 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs sm:text-sm rounded-full shadow transition flex items-center gap-1.5">
+                <span>📋 결과 일기 복사하기</span>
+              </button>
+              <button onclick="resetGame()"
+                class="px-6 py-2.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-xs sm:text-sm rounded-full shadow transition flex items-center gap-1.5">
+                <span>🔄 다른 선택으로 다시 덕질하기</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ================= [오른쪽 싸이월드 미니홈피 인덱스 탭] ================= -->
+      <nav class="hidden lg:flex flex-col gap-1.5 pt-8 -ml-3.5 z-10">
+        <div class="bg-sky-500 text-white text-xs font-bold py-2.5 px-3 rounded-r-lg border-y border-r border-sky-700 shadow-sm cursor-default">
+          홈
+        </div>
+        <div class="bg-white text-slate-600 text-xs font-bold py-2.5 px-3 rounded-r-lg border-y border-r border-slate-300 shadow-sm opacity-80">
+          다이어리
+        </div>
+        <div class="bg-white text-slate-600 text-xs font-bold py-2.5 px-3 rounded-r-lg border-y border-r border-slate-300 shadow-sm opacity-80">
+          사진첩
+        </div>
+        <div class="bg-pink-400 text-white text-xs font-bold py-2.5 px-3 rounded-r-lg border-y border-r border-pink-600 shadow-sm">
+          덕질로그
+        </div>
+        <div class="bg-white text-slate-600 text-xs font-bold py-2.5 px-3 rounded-r-lg border-y border-r border-slate-300 shadow-sm opacity-80">
+          방명록
+        </div>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- 커스텀 토스트 메시지 박스 (alert 대신 사용) -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    메시지
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 게임 상태 관리 (Game State)
+     * ============================================================================
+     */
+    const gameState = {
+      groupName: "스타라이트 (STARLIGHT)",
+      biasName: "강하늘",
+      fanName: "성덕꿈나무",
+      money: 150000,
+      hp: 80,
+      love: 50,
+      skill: 10,
+      currentTurn: 0,
+      logs: [],
+      specialFlags: {
+        ticketSuccess: false,
+        fansignApplied: false,
+        legendPhoto: false
+      },
+      isBgmPlaying: true,
+      typingTimer: null
+    };
+
+    /**
+     * ============================================================================
+     * 2. 상황별 SVG 일러스트 라이브러리 (외부 이미지 깨짐 0% 보장)
+     * ============================================================================
+     */
+    const SCENE_SVGS = {
+      // 1. 아침 침대 & 스마트폰 티저 확인
+      morning: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#fce7f3"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="200" fill="url(#skyGrad)"/>
+          <!-- 창문과 햇살 -->
+          <rect x="35" y="20" width="90" height="80" rx="8" fill="#fffbeb" stroke="#93c5fd" stroke-width="4"/>
+          <line x1="80" y1="20" x2="80" y2="100" stroke="#93c5fd" stroke-width="3"/>
+          <line x1="35" y1="60" x2="125" y2="60" stroke="#93c5fd" stroke-width="3"/>
+          <circle cx="60" cy="42" r="10" fill="#fde047"/>
+          <!-- 침대 -->
+          <rect x="20" y="135" width="360" height="65" rx="12" fill="#fbcfe8"/>
+          <rect x="30" y="120" width="90" height="30" rx="10" fill="#ffffff" stroke="#f9a8d4" stroke-width="2"/>
+          <!-- 이불 덮은 팬 & 빛나는 스마트폰 -->
+          <circle cx="135" cy="115" r="22" fill="#ffe4d6"/>
+          <path d="M113 112 Q135 85 157 112" fill="#4a3b32"/>
+          <circle cx="142" cy="113" r="2.5" fill="#1e293b"/>
+          <!-- 스마트폰 화면 -->
+          <rect x="175" y="75" width="46" height="72" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <rect x="179" y="81" width="38" height="58" rx="4" fill="#ff8fb1"/>
+          <text x="198" y="105" font-size="14" text-anchor="middle" fill="#fff">💖</text>
+          <text x="198" y="122" font-size="7" text-anchor="middle" fill="#fff" font-weight="bold">TEASER</text>
+          <!-- 말풍선 -->
+          <rect x="235" y="35" width="140" height="50" rx="14" fill="#ffffff" stroke="#ff8fb1" stroke-width="2.5"/>
+          <text x="305" y="57" font-size="11" text-anchor="middle" fill="#be185d" font-weight="bold">🚨 ${bias} 컴백 티저 떴다!</text>
+          <text x="305" y="74" font-size="10" text-anchor="middle" fill="#475569">비주얼 실화냐고ㅠㅠ</text>
+        </svg>
+      `,
+      // 2. 생일 카페 & 굿즈 투어
+      cafe: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <rect width="400" height="200" fill="#fff1f2"/>
+          <!-- 가랜드 장식 -->
+          <path d="M0 15 Q100 45 200 15 Q300 45 400 15" fill="none" stroke="#f43f5e" stroke-width="2"/>
+          <polygon points="50,24 62,24 56,38" fill="#fda4af"/>
+          <polygon points="100,29 112,29 106,43" fill="#93c5fd"/>
+          <polygon points="150,24 162,24 156,38" fill="#fde047"/>
+          <polygon points="250,24 262,24 256,38" fill="#fda4af"/>
+          <polygon points="300,29 312,29 306,43" fill="#93c5fd"/>
+          <polygon points="350,24 362,24 356,38" fill="#fde047"/>
+          <!-- 등신대 배너 -->
+          <rect x="45" y="55" width="75" height="125" rx="8" fill="#ffffff" stroke="#fb7185" stroke-width="2.5"/>
+          <circle cx="82" cy="95" r="20" fill="#ffe4d6"/>
+          <path d="M62 92 Q82 68 102 92" fill="#334155"/>
+          <text x="82" y="138" font-size="10" text-anchor="middle" fill="#e11d48" font-weight="bold">HAPPY</text>
+          <text x="82" y="152" font-size="11" text-anchor="middle" fill="#1e293b" font-weight="bold">${bias} DAY</text>
+          <!-- 카페 테이블 & 컵홀더/케이크 -->
+          <rect x="150" y="145" width="210" height="55" rx="6" fill="#fed7aa"/>
+          <!-- 아이스 아메리카노 + 컵홀더 -->
+          <polygon points="190,95 220,95 215,145 195,145" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+          <rect x="192" y="110" width="26" height="22" fill="#ff8fb1"/>
+          <text x="205" y="124" font-size="7" text-anchor="middle" fill="#fff" font-weight="bold">♥${bias}♥</text>
+          <!-- 조각 케이크 -->
+          <polygon points="255,145 305,145 305,115" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="295" cy="112" r="6" fill="#ef4444"/>
+          <!-- 포토카드 -->
+          <rect x="320" y="112" width="26" height="34" rx="3" fill="#ffffff" stroke="#a855f7" stroke-width="2" transform="rotate(10 320 112)"/>
+          <text x="334" y="133" font-size="11" text-anchor="middle">✨</text>
+        </svg>
+      `,
+      // 3. 피켓팅 전쟁 (PC방 / 노트북)
+      ticketing: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <rect width="400" height="200" fill="#1e1b4b"/>
+          <!-- 네이비즘 시계 -->
+          <rect x="115" y="15" width="170" height="34" rx="8" fill="#0f172a" stroke="#ef4444" stroke-width="2"/>
+          <text x="200" y="37" font-size="14" text-anchor="middle" fill="#f87171" font-family="monospace" font-weight="bold">19:59:59.89</text>
+          <!-- 모니터 화면 -->
+          <rect x="90" y="58" width="220" height="110" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="4"/>
+          <rect x="90" y="58" width="220" height="20" fill="#3b82f6"/>
+          <text x="200" y="72" font-size="9" text-anchor="middle" fill="#ffffff" font-weight="bold">${bias} 단독 콘서트 예매창</text>
+          <!-- 좌석 배치도 미니맵 -->
+          <rect x="110" y="88" width="110" height="65" rx="4" fill="#e2e8f0"/>
+          <rect x="135" y="92" width="60" height="10" fill="#94a3b8"/>
+          <text x="165" y="100" font-size="6" text-anchor="middle" fill="#fff">STAGE</text>
+          <!-- 포도알 좌석들 -->
+          <circle cx="130" cy="115" r="4" fill="#a855f7"/>
+          <circle cx="145" cy="115" r="4" fill="#cbd5e1"/>
+          <circle cx="160" cy="115" r="4" fill="#a855f7"/>
+          <circle cx="175" cy="115" r="4" fill="#cbd5e1"/>
+          <circle cx="190" cy="115" r="4" fill="#cbd5e1"/>
+          <circle cx="130" cy="130" r="4" fill="#cbd5e1"/>
+          <circle cx="145" cy="130" r="4" fill="#a855f7"/>
+          <!-- 예매 버튼 -->
+          <rect x="230" y="105" width="68" height="32" rx="6" fill="#ef4444"/>
+          <text x="264" y="125" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">좌석선택!</text>
+          <!-- 긴장 스파크 -->
+          <text x="55" y="110" font-size="22">⚡</text>
+          <text x="330" y="110" font-size="22">🔥</text>
+          <rect x="165" y="168" width="70" height="16" fill="#94a3b8"/>
+          <rect x="140" y="182" width="120" height="8" rx="4" fill="#64748b"/>
+        </svg>
+      `,
+      // 4. 음악방송 사녹 / 본방 무대
+      musicshow: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <rect width="400" height="200" fill="#090d16"/>
+          <!-- 무대 조명 빔 -->
+          <polygon points="80,0 160,160 40,160" fill="#38bdf8" opacity="0.25"/>
+          <polygon points="200,0 260,160 140,160" fill="#f472b6" opacity="0.3"/>
+          <polygon points="320,0 360,160 240,160" fill="#a855f7" opacity="0.25"/>
+          <!-- 무대 바닥 -->
+          <ellipse cx="200" cy="155" rx="160" ry="22" fill="#1e293b" stroke="#ec4899" stroke-width="2"/>
+          <!-- 무대 위 최애 아이돌 -->
+          <circle cx="200" cy="85" r="18" fill="#ffe4d6"/>
+          <path d="M182 82 Q200 60 218 82" fill="#60a5fa"/>
+          <rect x="186" y="103" width="28" height="42" rx="6" fill="#ffffff"/>
+          <text x="200" y="60" font-size="11" text-anchor="middle" fill="#fde047" font-weight="bold">✨ ${bias} 엔딩요정 ✨</text>
+          <!-- 관객석 응원봉 물결 -->
+          <circle cx="70" cy="175" r="8" fill="#38bdf8"/>
+          <circle cx="115" cy="180" r="8" fill="#f472b6"/>
+          <circle cx="160" cy="176" r="8" fill="#38bdf8"/>
+          <circle cx="240" cy="176" r="8" fill="#f472b6"/>
+          <circle cx="285" cy="180" r="8" fill="#38bdf8"/>
+          <circle cx="330" cy="175" r="8" fill="#f472b6"/>
+        </svg>
+      `,
+      // 5. 앨범 초동 언박싱 & 포카깡
+      album: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <rect width="400" height="200" fill="#fdf4ff"/>
+          <!-- 쌓여있는 앨범 박스들 -->
+          <rect x="45" y="110" width="95" height="22" rx="3" fill="#c084fc" stroke="#9333ea" stroke-width="1.5"/>
+          <rect x="45" y="132" width="95" height="22" rx="3" fill="#f472b6" stroke="#db2777" stroke-width="1.5"/>
+          <rect x="45" y="154" width="95" height="22" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="92" y="102" font-size="11" text-anchor="middle" fill="#7e22ce" font-weight="bold">초동 앨범 산더미📦</text>
+          <!-- 빛나는 최애 포토카드 -->
+          <rect x="175" y="45" width="76" height="112" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="3"/>
+          <rect x="182" y="52" width="62" height="78" rx="4" fill="#ffe4e6"/>
+          <circle cx="213" cy="84" r="16" fill="#ffe4d6"/>
+          <path d="M197 81 Q213 63 229 81" fill="#334155"/>
+          <text x="213" y="115" font-size="10" text-anchor="middle" fill="#e11d48" font-weight="bold">${bias} 셀카포카</text>
+          <text x="213" y="146" font-size="9" text-anchor="middle" fill="#d97706" font-weight="bold">★ SSR 드래곤볼 ★</text>
+          <!-- 후광 효과 -->
+          <text x="155" y="50" font-size="18">✨</text>
+          <text x="260" y="55" font-size="18">💖</text>
+          <text x="265" y="135" font-size="18">🌟</text>
+          <!-- 팬싸 응모권 -->
+          <rect x="285" y="80" width="80" height="45" rx="6" fill="#fef08a" stroke="#eab308" stroke-width="2" transform="rotate(-6 285 80)"/>
+          <text x="325" y="102" font-size="9" text-anchor="middle" fill="#854d0e" font-weight="bold">팬사인회 응모권</text>
+          <text x="325" y="115" font-size="8" text-anchor="middle" fill="#a16207">제발 당첨기원🙏</text>
+        </svg>
+      `,
+      // 6. 심야 위버스/버블 라이브 소통
+      nightlive: (bias) => `
+        <svg viewBox="0 0 400 200" class="w-full h-full">
+          <rect width="400" height="200" fill="#0f172a"/>
+          <!-- 밤하늘 별 -->
+          <circle cx="50" cy="35" r="2" fill="#fde047"/>
+          <circle cx="340" cy="45" r="2.5" fill="#fde047"/>
+          <circle cx="310" cy="140" r="2" fill="#bae6fd"/>
+          <circle cx="70" cy="150" r="2" fill="#fbcfe8"/>
+          <!-- 라이브 방송 스마트폰 프레임 -->
+          <rect x="135" y="18" width="130" height="165" rx="16" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+          <rect x="143" y="28" width="114" height="142" rx="10" fill="#334155"/>
+          <!-- LIVE 뱃지 -->
+          <rect x="150" y="35" width="36" height="14" rx="4" fill="#ef4444"/>
+          <text x="168" y="45" font-size="8" text-anchor="middle" fill="#ffffff" font-weight="bold">● LIVE</text>
+          <!-- 라방 중인 최애 -->
+          <circle cx="200" cy="85" r="22" fill="#ffe4d6"/>
+          <path d="M178 82 Q200 58 222 82" fill="#1e293b"/>
+          <path d="M194 92 Q200 97 206 92" stroke="#e11d48" stroke-width="2" fill="none"/>
+          <rect x="176" y="108" width="48" height="35" rx="8" fill="#38bdf8"/>
+          <!-- 올라가는 하트 & 채팅 -->
+          <rect x="148" y="146" width="90" height="18" rx="9" fill="#0f172a" opacity="0.75"/>
+          <text x="193" y="158" font-size="8" text-anchor="middle" fill="#fbcfe8">채팅: ${bias}아 사랑해♥</text>
+          <text x="242" y="120" font-size="14">💖</text>
+          <text x="246" y="98" font-size="12">💕</text>
+          <text x="238" y="78" font-size="10">💗</text>
+        </svg>
+      `,
+      // 엔딩 일러스트 (성공/해피)
+      endingHappy: (bias) => `
+        <svg viewBox="0 0 300 180" class="w-full h-full">
+          <rect width="300" height="180" fill="#fff1f2"/>
+          <circle cx="150" cy="90" r="70" fill="#ffe4e6"/>
+          <text x="150" y="45" font-size="22" text-anchor="middle">👑✨💖</text>
+          <circle cx="150" cy="95" r="28" fill="#ffe4d6"/>
+          <path d="M122 90 Q150 58 178 90" fill="#4a3b32"/>
+          <circle cx="140" cy="94" r="3" fill="#1e293b"/>
+          <circle cx="160" cy="94" r="3" fill="#1e293b"/>
+          <path d="M142 104 Q150 112 158 104" stroke="#e11d48" stroke-width="2.5" fill="none"/>
+          <rect x="105" y="132" width="90" height="26" rx="13" fill="#ff8fb1"/>
+          <text x="150" y="149" font-size="11" text-anchor="middle" fill="#ffffff" font-weight="bold">FOREVER ${bias}</text>
+        </svg>
+      `,
+      // 엔딩 일러스트 (파산/기절 배드엔딩)
+      endingBad: () => `
+        <svg viewBox="0 0 300 180" class="w-full h-full">
+          <rect width="300" height="180" fill="#f1f5f9"/>
+          <text x="150" y="48" font-size="24" text-anchor="middle">💸😵‍💫💦</text>
+          <circle cx="150" cy="98" r="28" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+          <text x="140" y="96" font-size="12" text-anchor="middle" fill="#475569" font-weight="bold">X</text>
+          <text x="160" y="96" font-size="12" text-anchor="middle" fill="#475569" font-weight="bold">X</text>
+          <path d="M142 110 Q150 104 158 110" stroke="#64748b" stroke-width="2" fill="none"/>
+          <rect x="95" y="136" width="110" height="24" rx="12" fill="#64748b"/>
+          <text x="150" y="152" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">긴급 현생 복구 요망</text>
+        </svg>
+      `
+    };
+
+    /**
+     * ============================================================================
+     * 3. 확장 가능한 시나리오 데이터 배열 (SCENARIOS)
+     *    - 새로운 일정/질문을 추가할 때는 아래 배열에 객체 하나만 추가하면 자동 반영됩니다!
+     * ============================================================================
+     */
+    const SCENARIOS = [
+      {
+        id: 1,
+        time: "09:00 AM",
+        location: "📍 내 방 침대 위",
+        sceneKey: "morning",
+        mood: "💖 설렘폭발",
+        speaker: "긴급 속보 알림",
+        // {bias}, {group}, {fan} 변수는 실행 시 자동 치환됩니다.
+        text: "눈 뜨자마자 울리는 스마트폰 알람! 드디어 {group}의 새 앨범 컴백 트레일러와 '{bias}'의 개인 티저 포토가 공개되었습니다! 아침부터 심장이 멎을 것 같습니다. 어떻게 행동할까요?",
+        choices: [
+          {
+            label: "🔥 모든 SNS 계정 총동원! 티저 앓이 글 100개 작성 & 실트 총공 참여",
+            effects: { money: 0, hp: -15, love: +15, skill: +12 },
+            reaction: "손가락에 불이 나도록 앓이 글을 올렸습니다! 실시간 트렌드 1위 달성에 일조하며 덕력이 대폭 상승했습니다!",
+            log: "아침부터 {bias} 티저 실트 총공으로 하루를 불태움"
+          },
+          {
+            label: "💳 컴백 기념 공구(공동구매) 사이트 오픈! 일단 버전별로 3세트 선결제",
+            effects: { money: -55000, hp: -5, love: +20, skill: +5 },
+            reaction: "질러야 제맛! 버전별 앨범 3세트 결제 완료! 통장은 가벼워졌지만 마음만은 이미 재벌입니다.",
+            log: "눈 뜨자마자 컴백 앨범 3세트 쿨결제 플렉스"
+          },
+          {
+            label: "🥗 티저 배경화면만 야무지게 저장하고, 오늘 일정을 위해 든든히 아침밥 섭취",
+            effects: { money: -5000, hp: +15, love: +5, skill: +3 },
+            reaction: "덕질도 체력전! 고화질 배경화면 설정 후 든든하게 밥을 먹어 체력을 회복했습니다.",
+            log: "고화질 배경화면 저장 후 아침 식사로 체력 보충"
+          }
+        ]
+      },
+      {
+        id: 2,
+        time: "12:30 PM",
+        location: "📍 홍대입구 생일카페 거리",
+        sceneKey: "cafe",
+        mood: "🎂 럭키비키",
+        speaker: "{fan}의 독백",
+        text: "점심시간! 곧 다가오는 {bias}의 생일을 맞아 팬들이 연 '생일 카페(생카)' 오픈런에 왔습니다. 한정판 컵홀더와 선착순 특전 굿즈, 그리고 럭키드로우(뽑기)가 눈앞에 있습니다!",
+        choices: [
+          {
+            label: "🎁 \"사장님, 여기 럭키드로우 1등 나올 때까지 5번만 더 뽑을게요!\"",
+            effects: { money: -45000, hp: -10, love: +15, skill: +8 },
+            reaction: "띠용! 4번째 뽑기에서 1등 경품인 '{bias} 대형 아크릴 스탠드'가 나왔습니다! 주변 팬들의 부러운 시선을 한몸에 받았습니다.",
+            log: "생카 럭키드로우 5연차 도전 끝에 1등 아크릴 스탠드 획득!"
+          },
+          {
+            label: "📸 음료 1잔만 시키고 등신대 앞에서 인증샷 200장 찍어 예쁘게 보정하기",
+            effects: { money: -7000, hp: -10, love: +10, skill: +15 },
+            reaction: "금손 보정 필터를 씌웠더니 인스타 감성 레전드 인증샷 탄생! 팬덤 내에서 알티를 타기 시작합니다.",
+            log: "생카에서 감성 인증샷 촬영 및 금손 보정 솜씨 발휘"
+          },
+          {
+            label: "🤝 생카에 온 다른 팬들과 포토카드 교환하고 간식 나누며 친목 다지기",
+            effects: { money: -10000, hp: -5, love: +12, skill: +10 },
+            reaction: "같은 {bias} 최애 팬을 만나 중복 포카를 원하는 포카로 교환 성공! 즐거운 덕질 토크로 행복도가 올라갑니다.",
+            log: "생카에서 트친/팬들과 포토카드 교환 대성공"
+          }
+        ]
+      },
+      {
+        id: 3,
+        time: "05:00 PM",
+        location: "📍 초고속 광랜 PC방",
+        sceneKey: "ticketing",
+        mood: "⚡ 초긴장상태",
+        speaker: "티켓팅 서버 시간",
+        text: "드디어 오늘의 하이라이트! {group} 단독 콘서트 선예매 티켓팅 1분 전입니다. 손에 땀이 쥐어집니다. 당신의 티켓팅 필승 전략은 무엇인가요?",
+        choices: [
+          {
+            label: "🖱️ 신들린 광클! 직링(직접링크) + 내 손가락 감각만 믿고 스탠딩 1열 돌격!",
+            effects: { money: -35000, hp: -25, love: +20, skill: +15 },
+            flag: "ticketSuccess",
+            reaction: "미쳤다!! 포도알이 잡혔습니다! 무려 스탠딩 A구역 앞번호 예매 성공! PC방에서 소리 지를 뻔했습니다!",
+            log: "피켓팅 광클 끝에 스탠딩 A구역 1열 포도알 사수 성공!"
+          },
+          {
+            label: "🛡️ 안전 제일! 경쟁이 덜한 2층 중앙 지정석으로 침착하게 선회하기",
+            effects: { money: -25000, hp: -10, love: +12, skill: +8 },
+            flag: "ticketSuccess",
+            reaction: "무대 전체 연출이 한눈에 보이는 2층 정중앙 시야석 예매 성공! 쾌적한 콘서트 관람을 확보했습니다.",
+            log: "침착한 전략으로 콘서트 2층 중앙 명당석 예매 성공"
+          },
+          {
+            label: "😭 이선좌(이미 선택된 좌석) 지옥에 빠져 멘탈 붕괴... 취소표 새벽 대기 결심",
+            effects: { money: -5000, hp: -20, love: -5, skill: +5 },
+            reaction: "아앗... 눈앞에서 포도알이 사라졌습니다. 아쉽지만 새벽 취켓팅을 노려보기로 다짐합니다.",
+            log: "피켓팅에서 이선좌의 벽을 넘지 못하고 취켓팅을 기약함"
+          }
+        ]
+      },
+      {
+        id: 4,
+        time: "08:00 PM",
+        location: "📍 상암동 음악방송 공개홀 앞",
+        sceneKey: "musicshow",
+        mood: "🔥 열정만수르",
+        speaker: "현장 팬매니저",
+        text: "컴백 첫 주 음악방송 사전녹화(사녹) 현장에 도착했습니다! 공식 응원봉과 신분증 확인 후 입장 대기 중입니다. 무대 위 {bias}를 어떻게 응원할까요?",
+        choices: [
+          {
+            label: "📢 성대 결절 각오! 응원법 완벽 숙지 후 목청 터져라 떼창 응원!",
+            effects: { money: 0, hp: -25, love: +25, skill: +10 },
+            reaction: "무대 위 {bias}가 당신의 우렁찬 응원 소리를 듣고 이쪽을 보며 윙크를 날려주었습니다!! 계탔다!!",
+            log: "음방 사녹에서 목청 터지는 떼창으로 {bias}의 아이컨택 획득!"
+          },
+          {
+            label: "📷 고화질 대포 카메라 세팅! 퇴근길 {bias}의 레전드 프리뷰 찍기",
+            effects: { money: -15000, hp: -15, love: +10, skill: +25 },
+            flag: "legendPhoto",
+            reaction: "찰칵! 퇴근길 차 창문을 내리고 인사하는 {bias}의 천사 같은 미소를 완벽하게 포착했습니다! 홈마 등극!",
+            log: "음방 퇴근길 {bias}의 레전드 고화질 프리뷰 촬영 성공"
+          },
+          {
+            label: "🍱 현장 스태프와 팬들을 위한 간식 나눔 & 역조공 도시락 인증샷 찍기",
+            effects: { money: -20000, hp: -10, love: +15, skill: +12 },
+            reaction: "최애가 준비한 역조공 도시락을 받고 감동! 주변 팬들에게도 간식을 나누며 훈훈한 팬덤 문화를 만들었습니다.",
+            log: "음방 현장에서 역조공 인증 및 훈훈한 간식 나눔 실천"
+          }
+        ]
+      },
+      {
+        id: 5,
+        time: "10:15 PM",
+        location: "📍 내 방 책상 앞 (택배 도착)",
+        sceneKey: "album",
+        mood: "📦 두근두근",
+        speaker: "택배 기사님 알림",
+        text: "집에 돌아오니 문 앞에 예약했던 초동 앨범 박스가 산처럼 쌓여 있습니다! 대면 팬사인회 응모 마감까지 딱 30분 남았습니다. 어떻게 할까요?",
+        choices: [
+          {
+            label: "💿 \"팬싸 컷 뚫는다!\" 팬사인회 응모용 앨범 10장 추가 긁기 + 포카깡 시작",
+            effects: { money: -60000, hp: -10, love: +20, skill: +10 },
+            flag: "fansignApplied",
+            reaction: "과감한 추가 응모! 그리고 방금 뜯은 앨범에서 전설의 '{bias} 홀로그램 스페셜 포카'까지 등장했습니다!",
+            log: "팬사인회 추가 응모 플렉스 & 스페셜 홀로그램 포카 뽑기 성공!"
+          },
+          {
+            label: "✂️ 포카 분철(공동분배) 총대 메고 꼼꼼하게 포장해서 알뜰하게 본전 회수하기",
+            effects: { money: +35000, hp: -15, love: +8, skill: +15 },
+            reaction: "멤버별 포카 분철을 완벽하게 진행해 지출의 상당 부분을 회수했습니다! 역시 스마트한 경제 관념의 팬!",
+            log: "초동 앨범 포카 분철 총대를 메고 알뜰하게 잔고 방어 성공"
+          },
+          {
+            label: "🛌 오늘은 너무 피곤해... 앨범 1장만 뜯어보고 나머지는 내일 언박싱하기",
+            effects: { money: 0, hp: +15, love: +5, skill: +2 },
+            reaction: "무리하지 않고 휴식을 택했습니다. 최애 포카 1장을 책상 위에 고이 모셔두고 체력을 회복했습니다.",
+            log: "무리하지 않고 휴식을 취하며 내일의 덕질을 기약함"
+          }
+        ]
+      },
+      {
+        id: 6,
+        time: "11:45 PM",
+        location: "📍 침대 이불 속 (심야 라방)",
+        sceneKey: "nightlive",
+        mood: "🌙 감성충만",
+        speaker: "{bias} (라이브 방송 중)",
+        text: "잠들기 직전, {bias}가 팬들을 위해 깜짝 심야 라이브 방송을 켰습니다! \"오늘 하루 다들 고생 많았어요~ 지금 안 자고 있는 사람?\" 하고 댓글을 읽고 있습니다!",
+        choices: [
+          {
+            label: "💌 진심을 담은 장문의 응원 댓글 & 유료 하트/스티커 선물 쏘기",
+            effects: { money: -10000, hp: -5, love: +25, skill: +10 },
+            reaction: "\"어? {fan}님! 오늘 사녹도 오셨죠? 항상 고마워요, 잘 자요!\" {bias}가 내 닉네임을 직접 읽어주었습니다!!",
+            log: "심야 라이브에서 {bias}가 직접 내 닉네임을 불러주는 기적 발생!"
+          },
+          {
+            label: "🎬 라방 전체 녹화 뜨면서 주접 자막 편집해 커뮤니티에 짤방 업로드하기",
+            effects: { money: 0, hp: -15, love: +12, skill: +20 },
+            reaction: "라방 종료 5분 만에 올린 주접 짤방이 조회수 10만 뷰를 돌파했습니다! 팬덤 내 유명 연성러 등극!",
+            log: "심야 라방 레전드 주접 짤방 제작으로 커뮤니티 인기글 등극"
+          },
+          {
+            label: "🎧 라방을 ASMR 삼아 이어폰 끼고 편안하게 눈 감으며 하루 마무리하기",
+            effects: { money: 0, hp: +20, love: +15, skill: +5 },
+            reaction: "{bias}의 다정한 목소리를 자장가 삼아 세상에서 가장 행복한 미소를 지으며 잠에 빠져듭니다.",
+            log: "{bias}의 심야 라이브를 자장가 삼아 평온하고 행복하게 하루 마감"
+          }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 4. 유틸리티 및 UI 효과 함수
+     * ============================================================================
+     */
+    function formatText(str) {
+      return str
+        .replace(/{bias}/g, gameState.biasName)
+        .replace(/{group}/g, gameState.groupName)
+        .replace(/{fan}/g, gameState.fanName);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast-box");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    // 하트/별 파티클 생성
+    function spawnParticles(emoji = "💖", count = 8) {
+      const layer = document.getElementById("particle-layer");
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.textContent = emoji;
+        el.style.position = "absolute";
+        el.style.left = `${20 + Math.random() * 60}%`;
+        el.style.top = `${35 + Math.random() * 30}%`;
+        el.style.fontSize = `${16 + Math.random() * 14}px`;
+        el.className = "stat-popup";
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 1600);
+      }
+    }
+
+    // 스탯 변화 팝업 표시
+    function showStatChanges(effects) {
+      const container = document.getElementById("stat-popup-container");
+      container.innerHTML = "";
+
+      const items = [];
+      if (effects.money !== 0) {
+        const sign = effects.money > 0 ? "+" : "";
+        items.push({
+          text: `💰 ${sign}${effects.money.toLocaleString()}원`,
+          color: effects.money > 0 ? "bg-amber-500" : "bg-slate-700"
+        });
+      }
+      if (effects.hp !== 0) {
+        const sign = effects.hp > 0 ? "+" : "";
+        items.push({
+          text: `⚡ 체력 ${sign}${effects.hp}`,
+          color: effects.hp > 0 ? "bg-emerald-500" : "bg-orange-500"
+        });
+      }
+      if (effects.love !== 0) {
+        const sign = effects.love > 0 ? "+" : "";
+        items.push({
+          text: `💖 팬심 ${sign}${effects.love}`,
+          color: effects.love > 0 ? "bg-rose-500" : "bg-slate-500"
+        });
+      }
+      if (effects.skill !== 0) {
+        const sign = effects.skill > 0 ? "+" : "";
+        items.push({
+          text: `⭐ 덕력 ${sign}${effects.skill}`,
+          color: "bg-purple-500"
+        });
+      }
+
+      items.forEach((item, idx) => {
+        setTimeout(() => {
+          const badge = document.createElement("div");
+          badge.className = `${item.color} text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md stat-popup`;
+          badge.textContent = item.text;
+          container.appendChild(badge);
+          setTimeout(() => badge.remove(), 1600);
+        }, idx * 140);
+      });
+    }
+
+    // BGM 플레이어 토글
+    function toggleBGM() {
+      const btn = document.getElementById("bgm-toggle-btn");
+      const disc = document.getElementById("bgm-disc");
+      const marquee = document.getElementById("bgm-title");
+      gameState.isBgmPlaying = !gameState.isBgmPlaying;
+
+      if (gameState.isBgmPlaying) {
+        btn.textContent = "일시정지";
+        disc.classList.add("animate-disc");
+        marquee.start();
+      } else {
+        btn.textContent = "재생";
+        disc.classList.remove("animate-disc");
+        marquee.stop();
+      }
+    }
+
+    // 미연시 타이핑 효과
+    function typeWriter(text, elementId, callback) {
+      const el = document.getElementById(elementId);
+      if (gameState.typingTimer) clearInterval(gameState.typingTimer);
+      el.textContent = "";
+      let idx = 0;
+      gameState.typingTimer = setInterval(() => {
+        el.textContent += text.charAt(idx);
+        idx++;
+        if (idx >= text.length) {
+          clearInterval(gameState.typingTimer);
+          if (callback) callback();
+        }
+      }, 18);
+    }
+
+    /**
+     * ============================================================================
+     * 5. 핵심 게임 진행 로직 (Start, Render, Choice, Next, Ending)
+     * ============================================================================
+     */
+    function startGame() {
+      // 사용자 커스텀 입력 반영
+      const groupInput = document.getElementById("input-group").value.trim();
+      const biasInput = document.getElementById("input-bias").value.trim();
+      const fanInput = document.getElementById("input-fan").value.trim();
+
+      gameState.groupName = groupInput || "스타라이트 (STARLIGHT)";
+      gameState.biasName = biasInput || "강하늘";
+      gameState.fanName = fanInput || "성덕꿈나무";
+
+      // 스탯 초기화
+      gameState.money = 150000;
+      gameState.hp = 80;
+      gameState.love = 50;
+      gameState.skill = 10;
+      gameState.currentTurn = 0;
+      gameState.logs = [];
+      gameState.specialFlags = {
+        ticketSuccess: false,
+        fansignApplied: false,
+        legendPhoto: false
+      };
+
+      // 왼쪽 사이드바 프로필 업데이트
+      document.getElementById("profile-group").textContent = gameState.groupName;
+      document.getElementById("profile-bias").textContent = gameState.biasName;
+      document.getElementById("profile-fan-name").textContent = gameState.fanName;
+      document.getElementById("bgm-title").textContent = `♫ ${gameState.groupName} - ${gameState.biasName} 사랑해 (Feat. 텅장) ♫`;
+      document.getElementById("bgm-disc").classList.add("animate-disc");
+
+      // 화면 전환
+      document.getElementById("screen-start").classList.add("hidden");
+      document.getElementById("screen-ending").classList.add("hidden");
+      document.getElementById("screen-game").classList.remove("hidden");
+      document.getElementById("stats-bar").classList.remove("hidden");
+      document.getElementById("stats-bar").classList.add("grid");
+      document.getElementById("clock-badge").classList.remove("hidden");
+      document.getElementById("clock-badge").classList.add("flex");
+
+      updateStatsUI();
+      renderTurn();
+      spawnParticles("✨", 10);
+    }
+
+    function updateStatsUI() {
+      // 값 클램핑 (체력, 팬심은 0~100)
+      gameState.hp = Math.max(0, Math.min(100, gameState.hp));
+      gameState.love = Math.max(0, Math.min(100, gameState.love));
+
+      document.getElementById("stat-money").textContent = `${gameState.money.toLocaleString()}원`;
+      document.getElementById("stat-hp-text").textContent = `${gameState.hp}/100`;
+      document.getElementById("stat-hp-bar").style.width = `${gameState.hp}%`;
+
+      document.getElementById("stat-love-text").textContent = `${gameState.love}/100`;
+      document.getElementById("stat-love-bar").style.width = `${gameState.love}%`;
+
+      document.getElementById("stat-skill").textContent = `${gameState.skill} Lv`;
+
+      // 위험 상태 강조 (잔고 부족 또는 체력 저하)
+      const hpBar = document.getElementById("stat-hp-bar");
+      hpBar.className = gameState.hp <= 25
+        ? "bg-red-500 h-full transition-all duration-300"
+        : "bg-emerald-500 h-full transition-all duration-300";
+    }
+
+    function renderTurn() {
+      const scenario = SCENARIOS[gameState.currentTurn];
+      if (!scenario) {
+        evaluateEnding();
+        return;
+      }
+
+      // 상단 시계 & 사이드바 기분 업데이트
+      document.getElementById("game-time").textContent = scenario.time;
+      document.getElementById("turn-indicator").textContent = `${gameState.currentTurn + 1} / ${SCENARIOS.length} 일정`;
+      document.getElementById("cy-mood").textContent = scenario.mood;
+
+      // 씬 일러스트 & 장소
+      document.getElementById("scene-location").textContent = scenario.location;
+      const svgFunc = SCENE_SVGS[scenario.sceneKey];
+      document.getElementById("scene-illustration").innerHTML = svgFunc ? svgFunc(gameState.biasName) : "";
+
+      // 화자 & 대사 타이핑
+      document.getElementById("speaker-icon").textContent = "💬";
+      document.getElementById("speaker-name").textContent = formatText(scenario.speaker);
+      const formattedDialogue = formatText(scenario.text);
+      typeWriter(formattedDialogue, "dialogue-text");
+
+      // 선택지 렌더링
+      const choicesContainer = document.getElementById("choices-container");
+      const nextBtnContainer = document.getElementById("next-btn-container");
+      choicesContainer.innerHTML = "";
+      choicesContainer.classList.remove("hidden");
+      nextBtnContainer.classList.add("hidden");
+
+      scenario.choices.forEach((choice, index) => {
+        const btn = document.createElement("button");
+        btn.className = "vn-choice-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 flex items-center justify-between gap-2";
+        
+        // 힌트 뱃지 구성 (돈/체력 소모량 미리보기)
+        let costHint = "";
+        if (choice.effects.money < 0) costHint += `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">${(choice.effects.money/10000)}만원</span>`;
+        if (choice.effects.money > 0) costHint += `<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">+${(choice.effects.money/10000)}만원</span>`;
+
+        btn.innerHTML = `
+          <span>${formatText(choice.label)}</span>
+          <span class="flex-shrink-0 flex gap-1">${costHint}</span>
+        `;
+        btn.onclick = () => handleChoice(index);
+        choicesContainer.appendChild(btn);
+      });
+    }
+
+    function handleChoice(choiceIndex) {
+      const scenario = SCENARIOS[gameState.currentTurn];
+      const choice = scenario.choices[choiceIndex];
+
+      // 스탯 적용
+      gameState.money += choice.effects.money;
+      gameState.hp += choice.effects.hp;
+      gameState.love += choice.effects.love;
+      gameState.skill += choice.effects.skill;
+
+      // 특수 플래그 저장
+      if (choice.flag) {
+        gameState.specialFlags[choice.flag] = true;
+      }
+
+      // 일기 로그 기록
+      gameState.logs.push(`[${scenario.time}] ${formatText(choice.log)}`);
+
+      // 시각 효과 (파티클 & 흔들림)
+      showStatChanges(choice.effects);
+      updateStatsUI();
+
+      if (choice.effects.love >= 15) {
+        spawnParticles("💖", 9);
+      } else if (choice.effects.hp <= -20) {
+        const mainFrame = document.querySelector(".cy-outer-frame");
+        mainFrame.classList.add("animate-shake");
+        setTimeout(() => mainFrame.classList.remove("animate-shake"), 400);
+      }
+
+      // 선택지 숨기고 리액션 대사 출력
+      document.getElementById("choices-container").classList.add("hidden");
+      document.getElementById("speaker-icon").textContent = "✨";
+      document.getElementById("speaker-name").textContent = `${gameState.fanName}의 결과 리포트`;
+      typeWriter(formatText(choice.reaction), "dialogue-text");
+
+      // 다음 버튼 표시 (마지막 턴이면 결산 버튼으로 표시)
+      const nextBtnContainer = document.getElementById("next-btn-container");
+      const nextBtnText = document.getElementById("next-btn-text");
+      nextBtnContainer.classList.remove("hidden");
+
+      if (gameState.money < 0 || gameState.hp <= 0) {
+        nextBtnText.textContent = "🚨 긴급 상황 발생! 결과 확인 ▶";
+      } else if (gameState.currentTurn >= SCENARIOS.length - 1) {
+        nextBtnText.textContent = "🎉 오늘의 덕질 결산하기 ▶";
+      } else {
+        nextBtnText.textContent = "다음 일정으로 이동 ▶";
+      }
+    }
+
+    function nextTurn() {
+      // 중간 히든 배드엔딩 체크 (파산 또는 체력 고갈)
+      if (gameState.money < 0) {
+        evaluateEnding("BANKRUPT");
+        return;
+      }
+      if (gameState.hp <= 0) {
+        evaluateEnding("EXHAUSTED");
+        return;
+      }
+
+      gameState.currentTurn++;
+      if (gameState.currentTurn >= SCENARIOS.length) {
+        evaluateEnding();
+      } else {
+        renderTurn();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. 다중 엔딩 판정 시스템 (6가지 팬덤 칭호 & 포토카드 도출)
+     * ============================================================================
+     */
+    function evaluateEnding(forcedType = null) {
+      document.getElementById("screen-game").classList.add("hidden");
+      document.getElementById("stats-bar").classList.add("hidden");
+      document.getElementById("clock-badge").classList.add("hidden");
+      document.getElementById("screen-ending").classList.remove("hidden");
+
+      let ending = {
+        badge: "🎉 오늘의 덕질 결산 완료!",
+        title: "",
+        subtitle: "",
+        isHappy: true
+      };
+
+      // 1) 히든 배드엔딩: 파산 엔딩
+      if (forcedType === "BANKRUPT") {
+        ending = {
+          badge: "💸 히든 배드엔딩 : 잔고 마이너스",
+          title: "카드값 청구서에 우는 텅장 요정",
+          subtitle: `"${gameState.biasName}아 사랑해... 하지만 당장 내일 라면 살 돈이 없어..!"`,
+          isHappy: false
+        };
+      }
+      // 2) 히든 배드엔딩: 체력 방전 기절 엔딩
+      else if (forcedType === "EXHAUSTED") {
+        ending = {
+          badge: "🚑 히든 배드엔딩 : 체력 0 방전",
+          title: "링거 투혼! 과몰입 K-덕질러",
+          subtitle: `"열정만큼은 대상감이지만 체력이 바닥나 현장에서 기절해버렸습니다!"`,
+          isHappy: false
+        };
+      }
+      // 3) 진엔딩: 전설의 성덕 (높은 팬심 + 높은 덕력 + 티켓팅/팬싸 성공)
+      else if (gameState.love >= 90 && gameState.skill >= 55 && (gameState.specialFlags.ticketSuccess || gameState.specialFlags.fansignApplied)) {
+        ending = {
+          badge: "👑 S+ 등급 진엔딩 : 우주최강 성덕",
+          title: "전설의 성덕 (성공한 덕후)",
+          subtitle: `"${gameState.biasName}가 내 이름과 얼굴을 완벽히 기억해줬다! 오늘 잠은 다 잤다!"`,
+          isHappy: true
+        };
+      }
+      // 4) 자본주의 만렙 엔딩: 텅장 플렉스 재벌 팬
+      else if (gameState.money <= 25000 && gameState.love >= 80) {
+        ending = {
+          badge: "💳 A+ 등급 : 자본주의 만렙",
+          title: "지갑은 울지만 마음은 재벌! 텅장 요정",
+          subtitle: `"돈은 다시 벌면 되지만 ${gameState.biasName}의 이번 활동은 지금뿐이야! 후회 없는 플렉스!"`,
+          isHappy: true
+        };
+      }
+      // 5) 금손 홈마/연성러 엔딩: 덕력 MAX
+      else if (gameState.skill >= 65 || gameState.specialFlags.legendPhoto) {
+        ending = {
+          badge: "📷 A+ 등급 : 팬덤 내 유명인사",
+          title: "트위터 알티 1만 돌파! 금손 홈마 & 연성러",
+          subtitle: `"당신이 찍고 만든 ${gameState.biasName} 짤방이 팬덤을 뒤집어 놓았습니다!"`,
+          isHappy: true
+        };
+      }
+      // 6) 현생 수호자 (워라밸 스마트 팬덤)
+      else {
+        ending = {
+          badge: "🌿 A 등급 : 스마트 워라밸 팬",
+          title: "건강과 지갑을 모두 지킨 현생 수호자",
+          subtitle: `"무리하지 않고 오래오래 ${gameState.biasName}를 응원할 줄 아는 진정한 프로 팬덤러!"`,
+          isHappy: true
+        };
+      }
+
+      // DOM 업데이트
+      document.getElementById("ending-type-badge").textContent = ending.badge;
+      document.getElementById("ending-title").textContent = ending.title;
+      document.getElementById("ending-subtitle").textContent = ending.subtitle;
+      document.getElementById("ending-card-caption").textContent = `${gameState.fanName} ♥ ${gameState.biasName}`;
+      document.getElementById("cy-mood").textContent = ending.isHappy ? "👑 성덕등극" : "💦 현생위기";
+
+      // 엔딩 일러스트 렌더링
+      document.getElementById("ending-illustration").innerHTML = ending.isHappy
+        ? SCENE_SVGS.endingHappy(gameState.biasName)
+        : SCENE_SVGS.endingBad();
+
+      // 최종 스탯 출력
+      document.getElementById("end-stat-money").textContent = `${gameState.money.toLocaleString()}원`;
+      document.getElementById("end-stat-hp").textContent = `${gameState.hp}/100`;
+      document.getElementById("end-stat-love").textContent = `${gameState.love}/100`;
+      document.getElementById("end-stat-skill").textContent = `${gameState.skill} Lv`;
+
+      // 일기장 로그 리스트 채우기
+      const logList = document.getElementById("ending-log-list");
+      logList.innerHTML = "";
+      gameState.logs.forEach(entry => {
+        const li = document.createElement("li");
+        li.textContent = entry;
+        logList.appendChild(li);
+      });
+
+      if (ending.isHappy) {
+        spawnParticles("🎉", 14);
+      }
+    }
+
+    // 결과 텍스트 클립보드 복사 (iFrame 호환 execCommand 사용)
+    function copyResultText() {
+      const title = document.getElementById("ending-title").textContent;
+      const subtitle = document.getElementById("ending-subtitle").textContent;
+      const summary = `[💖 아이돌 팬덤 하루 시뮬레이터 결과]\n` +
+        `• 최애: ${gameState.groupName} - ${gameState.biasName}\n` +
+        `• 팬 닉네임: ${gameState.fanName}\n` +
+        `• 획득 칭호: ${title}\n` +
+        `• 한줄평: ${subtitle}\n` +
+        `• 최종 스탯: 잔고 ${gameState.money.toLocaleString()}원 | 체력 ${gameState.hp} | 팬심 ${gameState.love} | 덕력 ${gameState.skill}Lv`;
+
+      const tempInput = document.createElement("textarea");
+      tempInput.value = summary;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+
+      showToast("📋 오늘의 덕질 결과 일기가 클립보드에 복사되었습니다!");
+    }
+
+    function resetGame() {
+      document.getElementById("screen-ending").classList.add("hidden");
+      document.getElementById("screen-game").classList.add("hidden");
+      document.getElementById("stats-bar").classList.add("hidden");
+      document.getElementById("clock-badge").classList.add("hidden");
+      document.getElementById("screen-start").classList.remove("hidden");
+      document.getElementById("cy-mood").textContent = "💖 설렘가득";
+    }
+  </script>
 </body>
 </html>
