@@ -595,6 +595,9 @@ body[data-cat="7"] { --cur: var(--c7); } body[data-cat="8"] { --cur: var(--c8); 
 .pile-w.o { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
 @keyframes pileDrop { from { opacity: 1; transform: translate(var(--x), -70vh) rotate(calc(var(--r) * -2)); } to { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .pile-w { animation: none; opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+.cat-grid .cat-card-foot { display: none; }
+.cat-card { grid-template-columns: 64px minmax(0, 1fr); }
+@media (max-width: 640px) { .cat-card { grid-template-columns: 48px minmax(0, 1fr); } }
 </style>
 
 </head>
@@ -1537,12 +1540,18 @@ function renderCatGrid() {
     const a = h('a', 'cat-card'); a.href = '#' + c.id;
     a.append(h('span', 'cat-card-num', S.num.get(c.id)), h('span', 'cat-card-title', titleOf(c)));
     const kids = childrenOf(c.id);
-    if (kids.length) {
+    // 하위 문서가 없으면 그 문서 안의 제목(가장 큰 단계)을 하위 항목처럼 보여 줌
+    let subs = kids.map(k => titleOf(k));
+    if (!subs.length) {
+      const pg = S.pages.get(c.id) || c;
+      const hs = (pg.blocks || []).filter(b => /^h[123]$/.test(b.type)).map(b => ({ lvl: +b.type[1], t: plainSp(b.html).trim() })).filter(x => x.t);
+      if (hs.length) { const top = Math.min(...hs.map(x => x.lvl)); subs = hs.filter(x => x.lvl === top).map(x => x.t); }
+    }
+    if (subs.length) {
       const ul = h('ul', 'cat-card-subs');
-      kids.slice(0, 4).forEach(k => { const li = h('li'); li.append(h('span', 't', titleOf(k))); ul.append(li); });
+      subs.slice(0, 8).forEach(t => { const li = h('li'); li.append(h('span', 't', t)); ul.append(li); });
       a.append(ul);
     }
-    a.append(h('span', 'cat-card-foot', kids.length ? `하위 문서 ${kids.length}개` : '하위 문서 없음'));
     cg.append(a);
   }
 }
